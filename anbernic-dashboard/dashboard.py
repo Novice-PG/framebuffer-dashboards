@@ -573,9 +573,15 @@ def render(weather, online, message=None):
         bx, by, bw, bh = 215, 12, 30, 12
         d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
         d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
-        fillw = max(0, int((bw - 4) * bpct / 100))
+        # 填充按物理像素算，四周统一留 2px，避免 x/y 缩放取整后间隙不均
+        x0, y0 = int(d.tx(bx)), int(d.ty(by))
+        x1, y1 = int(d.tx(bx + bw)), int(d.ty(by + bh))
+        # 边框经取整/圆角后可见像素比 bbox 内缩 1px，四边分别补偿保证间隙都是 2px
+        pl, pt, pr, pb = 3, 4, 2, 2
+        fillw = max(0, int((x1 - pr - x0 - pl) * bpct / 100))
         if fillw:
-            d.rounded_rectangle((bx + 2, by + 2, bx + 2 + fillw, by + bh - 2), radius=1, fill=bcolor)
+            d.d.rounded_rectangle((x0 + pl, y0 + pt, x0 + pl + fillw, y1 - pb),
+                                  radius=1, fill=bcolor)
         # 数字水平、垂直都精确居中（用字体 bbox 算基线）
         btxt = f"{bpct:.0f}%"
         bf = font(10)
