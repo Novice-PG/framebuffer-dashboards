@@ -569,17 +569,21 @@ def render(weather, online, message=None):
     # 电池状态每秒刷新（顶栏底图在 base 里，文字画在动态层）
     bpct, bcharging, bcolor = battery_info()
     if bpct is not None:
-        bx, by, bw, bh = 215, 11, 42, 15
-        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=3, outline=bcolor, width=1)
-        d.rectangle((bx + bw + 1, by + 4, bx + bw + 3, by + bh - 4), fill=bcolor)
+        # 宽度刚好容下 "100%"：字体宽约 25，左右各留 2px 边框
+        bx, by, bw, bh = 215, 12, 30, 12
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
+        d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
         fillw = max(0, int((bw - 4) * bpct / 100))
         if fillw:
             d.rounded_rectangle((bx + 2, by + 2, bx + 2 + fillw, by + bh - 2), radius=1, fill=bcolor)
-        # 百分比放在电池图标内，水平垂直都居中；白字压在填充色上
+        # 数字水平、垂直都精确居中（用字体 bbox 算基线）
         btxt = f"{bpct:.0f}%"
         bf = font(10)
-        d.text((bx + bw / 2 - d.textlength(btxt, font=bf) / 2, by + (bh - 10) / 2 - 1),
-               btxt, font=bf, fill=TEXT)
+        bb = bf.getbbox(btxt)
+        tw = d.textlength(btxt, font=bf)
+        tx = bx + (bw - tw) / 2
+        ty = by + bh / 2 - (bb[3] - bb[1]) / (2 * S) - bb[1] / S
+        d.text((tx, ty), btxt, font=bf, fill=TEXT)
         if bcharging:
             cx, cy = bx + bw + 9, by + bh / 2
             d.polygon([(cx + 2, cy - 5), (cx - 2, cy), (cx + 1, cy),
