@@ -220,12 +220,10 @@ def battery_info():
             pct = int(f.read().strip())
         with open(b + "/status") as f:
             st = f.read().strip().lower()
-        with open(b + "/current_now") as f:
-            cur = int(f.read().strip())
     except (OSError, ValueError):
         return None, False, MUTED
-    # axp20x 的 current_now 正数=充电、负数=放电；status 偶尔会跳，两个一起看
-    charging = st in ("charging", "full") or cur > 0
+    # 只看 status：axp20x 的 current_now 正数是放电电流，不能用来判充电
+    charging = st in ("charging", "full")
     return pct, charging, GREEN if (charging or pct >= 20) else ORANGE
 
 
@@ -578,8 +576,8 @@ def render(weather, online, message=None):
         if fillw:
             d.rounded_rectangle((bx + 2, by + 2, bx + 2 + fillw, by + bh - 2), radius=1, fill=bcolor)
         if bcharging:
-            d.polygon([(bx + 9, by + 1), (bx + 5, by + 6), (bx + 8, by + 6),
-                       (bx + 7, by + 10), (bx + 12, by + 5), (bx + 9, by + 5)], fill=ORANGE)
+            d.polygon([(bx + 12, by + 1), (bx + 8, by + 6), (bx + 11, by + 6),
+                       (bx + 9, by + 11), (bx + 14, by + 5), (bx + 11, by + 5)], fill=ORANGE)
         d.text((bx + bw + 7, by - 1), f"{bpct:.0f}%", font=font(10), fill=bcolor)
 
     cpu, cores = cpu_usage()
