@@ -572,7 +572,7 @@ def render(weather, online, message=None):
     # 电池状态每秒刷新（顶栏底图在 base 里，文字画在动态层）
     bpct, bcharging, bcolor = battery_info()
     if bpct is not None:
-        bx, by, bw, bh = 215, 11, 32, 14
+        bx, by, bw, bh = 215, 11, 31, 14
         x0, y0 = int(d.tx(bx)), int(d.ty(by))
         x1, y1 = int(d.tx(bx + bw)), int(d.ty(by + bh))
         # 实心满格、贴边无间隙：填充画到整个框，再压一道同色细边框
