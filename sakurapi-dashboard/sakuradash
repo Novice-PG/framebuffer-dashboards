@@ -1,0 +1,4 @@
+#!/bin/bash
+# 仪表盘命令：在任意目录输入 sakuradash 即可启动；q / ESC / Ctrl-C 退出。
+cd /home/sakura/dashboard || exit 1
+exec ./run.sh
