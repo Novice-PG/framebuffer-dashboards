@@ -82,6 +82,8 @@ GREEN    = (74, 222, 128)
 ORANGE   = (251, 146, 60)
 BLUE     = (96, 165, 250)
 PINK     = (244, 114, 182)
+YELLOW   = (250, 204, 21)
+RED      = (248, 113, 113)
 
 _fc = {}
 def font(size, bold=False):
@@ -224,7 +226,8 @@ def battery_info():
         return None, False, MUTED
     # 只看 status：axp20x 的 current_now 正数是放电电流，不能用来判充电
     charging = st in ("charging", "full")
-    return pct, charging, GREEN if (charging or pct >= 20) else ORANGE
+    color = RED if pct <= 20 else (YELLOW if pct <= 60 else GREEN)
+    return pct, charging, color
 
 
 def net_ready():
@@ -570,26 +573,28 @@ def render(weather, online, message=None):
     bpct, bcharging, bcolor = battery_info()
     if bpct is not None:
         # 宽度刚好容下 "100%"：字体宽约 25，左右各留 2px 边框
-        bx, by, bw, bh = 215, 12, 30, 12
+        bx, by, bw, bh = 215, 11, 30, 14
         d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
         d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
         # 填充按物理像素算，四周统一留 2px，避免 x/y 缩放取整后间隙不均
         x0, y0 = int(d.tx(bx)), int(d.ty(by))
         x1, y1 = int(d.tx(bx + bw)), int(d.ty(by + bh))
         # 边框经取整/圆角后可见像素比 bbox 内缩 1px，四边分别补偿保证间隙都是 2px
-        pl, pt, pr, pb = 3, 4, 2, 2
+        pl, pt, pr, pb = 3, 3, 2, 2
         fillw = max(0, int((x1 - pr - x0 - pl) * bpct / 100))
         if fillw:
             d.d.rounded_rectangle((x0 + pl, y0 + pt, x0 + pl + fillw, y1 - pb),
                                   radius=1, fill=bcolor)
-        # 数字水平、垂直都精确居中（用字体 bbox 算基线）
+        # 数字按物理像素在填充区内上下居中，左右仍贴边（字号不缩）
         btxt = f"{bpct:.0f}%"
         bf = font(10)
         bb = bf.getbbox(btxt)
-        tw = d.textlength(btxt, font=bf)
-        tx = bx + (bw - tw) / 2
-        ty = by + bh / 2 - (bb[3] - bb[1]) / (2 * S) - bb[1] / S
-        d.text((tx, ty), btxt, font=bf, fill=TEXT)
+        tw = d.d.textlength(btxt, font=bf)
+        # 按实际渲染边界算中心，1/2/3 位数都一样居中，不依赖具体数字
+        fx0, fx1, fy0, fy1 = x0 + pl, x1 - pr, y0 + pt, y1 - pb
+        tx = (fx0 + fx1) / 2 - tw / 2
+        ty = (fy0 + fy1) / 2 - (bb[1] + bb[3] - 1) / 2
+        d.d.text((tx, ty), btxt, font=bf, fill=TEXT)
         if bcharging:
             cx, cy = bx + bw + 9, by + bh / 2
             d.polygon([(cx + 2, cy - 5), (cx - 2, cy), (cx + 1, cy),
