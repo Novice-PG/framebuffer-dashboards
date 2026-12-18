@@ -581,11 +581,11 @@ def render(weather, online, message=None):
         d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
         # 去掉百分号，数字白色加粗，填充颜色三档，按实际边界居中
         btxt = f"{bpct:.0f}"
-        bf = font(10, True)
+        bf = font(12, True)
         bb = bf.getbbox(btxt)
         tw = d.d.textlength(btxt, font=bf)
         tx = (x0 + x1) / 2 - tw / 2
-        ty = (y0 + y1) / 2 - (bb[1] + bb[3] - 1) / 2
+        ty = (y0 + y1) / 2 - (bb[1] + bb[3] - 1) / 2 + 1   # 像素测量校正：再下移 1px 才与主体中心重合
         d.d.text((tx, ty), btxt, font=bf, fill=TEXT)
         if bcharging:
             cx, cy = bx + bw + 9, by + bh / 2
