@@ -569,16 +569,21 @@ def render(weather, online, message=None):
     # 电池状态每秒刷新（顶栏底图在 base 里，文字画在动态层）
     bpct, bcharging, bcolor = battery_info()
     if bpct is not None:
-        bx, by, bw, bh = 215, 13, 22, 11
-        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
-        d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
+        bx, by, bw, bh = 215, 11, 42, 15
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=3, outline=bcolor, width=1)
+        d.rectangle((bx + bw + 1, by + 4, bx + bw + 3, by + bh - 4), fill=bcolor)
         fillw = max(0, int((bw - 4) * bpct / 100))
         if fillw:
             d.rounded_rectangle((bx + 2, by + 2, bx + 2 + fillw, by + bh - 2), radius=1, fill=bcolor)
+        # 百分比放在电池图标内，水平垂直都居中；白字压在填充色上
+        btxt = f"{bpct:.0f}%"
+        bf = font(10)
+        d.text((bx + bw / 2 - d.textlength(btxt, font=bf) / 2, by + (bh - 10) / 2 - 1),
+               btxt, font=bf, fill=TEXT)
         if bcharging:
-            d.polygon([(bx + 12, by + 1), (bx + 8, by + 6), (bx + 11, by + 6),
-                       (bx + 9, by + 11), (bx + 14, by + 5), (bx + 11, by + 5)], fill=ORANGE)
-        d.text((bx + bw + 7, by - 1), f"{bpct:.0f}%", font=font(10), fill=bcolor)
+            cx, cy = bx + bw + 9, by + bh / 2
+            d.polygon([(cx + 2, cy - 5), (cx - 2, cy), (cx + 1, cy),
+                       (cx - 1, cy + 5), (cx + 3, cy), (cx + 1, cy)], fill=ORANGE)
 
     cpu, cores = cpu_usage()
     mu, mt, mp = mem_info()
