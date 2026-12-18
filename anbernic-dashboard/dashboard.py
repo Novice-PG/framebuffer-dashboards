@@ -212,6 +212,23 @@ def ip_addr():
     _ip_cache = (addr, now)
     return addr
 
+def battery_info():
+    """(axp20x 电池百分比, 是否充电, 颜色)。百分比为 None 表示没有电池节点。"""
+    b = "/sys/class/power_supply/axp20x-battery"
+    try:
+        with open(b + "/capacity") as f:
+            pct = int(f.read().strip())
+        with open(b + "/status") as f:
+            st = f.read().strip().lower()
+        with open(b + "/current_now") as f:
+            cur = int(f.read().strip())
+    except (OSError, ValueError):
+        return None, False, MUTED
+    # axp20x 的 current_now 正数=充电、负数=放电；status 偶尔会跳，两个一起看
+    charging = st in ("charging", "full") or cur > 0
+    return pct, charging, GREEN if (charging or pct >= 20) else ORANGE
+
+
 def net_ready():
     """有没有默认路由（= 网络已连上、可以上网）。每帧读一次 /proc/net/route，开销极小。
     只看路由而不看 wlan0：有线、USB 网卡等其它联网方式也能识别。"""
@@ -408,12 +425,13 @@ class LayoutDraw:
     def textlength(self, text, **kw):
         return self.d.textlength(text, **kw) / S   # 返回逻辑宽度
 
-    def rectangle(self, box, **kw):
-        self.d.rectangle((self.tx(box[0]), self.ty(box[1]), self.tx(box[2]), self.ty(box[3])), **kw)
+    def rectangle(self, box, width=1, **kw):
+        self.d.rectangle((self.tx(box[0]), self.ty(box[1]), self.tx(box[2]), self.ty(box[3])),
+                         width=max(1, int(width * S)), **kw)
 
-    def rounded_rectangle(self, box, radius=0, **kw):
+    def rounded_rectangle(self, box, radius=0, width=1, **kw):
         self.d.rounded_rectangle((self.tx(box[0]), self.ty(box[1]), self.tx(box[2]), self.ty(box[3])),
-                                 radius=int(radius * S), **kw)
+                                 radius=int(radius * S), width=max(1, int(width * S)), **kw)
 
     def line(self, xy, width=1, **kw):
         pts = [self.tx(v) if i % 2 == 0 else self.ty(v) for i, v in enumerate(xy)]
@@ -550,6 +568,19 @@ def render(weather, online, message=None):
     d.text((W - 9 - d.textlength(ts, font=font(15, True)), 4), ts, font=font(15, True), fill=TEXT)
     ds = now.strftime(f"%Y-%m-%d {WEEK_CN[now.weekday()]}")
     d.text((W - 9 - d.textlength(ds, font=font(10)), 22), ds, font=font(10), fill=MUTED)
+    # 电池状态每秒刷新（顶栏底图在 base 里，文字画在动态层）
+    bpct, bcharging, bcolor = battery_info()
+    if bpct is not None:
+        bx, by, bw, bh = 215, 13, 22, 11
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
+        d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
+        fillw = max(0, int((bw - 4) * bpct / 100))
+        if fillw:
+            d.rounded_rectangle((bx + 2, by + 2, bx + 2 + fillw, by + bh - 2), radius=1, fill=bcolor)
+        if bcharging:
+            d.polygon([(bx + 9, by + 1), (bx + 5, by + 6), (bx + 8, by + 6),
+                       (bx + 7, by + 10), (bx + 12, by + 5), (bx + 9, by + 5)], fill=ORANGE)
+        d.text((bx + bw + 7, by - 1), f"{bpct:.0f}%", font=font(10), fill=bcolor)
 
     cpu, cores = cpu_usage()
     mu, mt, mp = mem_info()
