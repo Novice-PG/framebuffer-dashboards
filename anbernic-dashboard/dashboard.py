@@ -572,22 +572,21 @@ def render(weather, online, message=None):
     # 电池状态每秒刷新（顶栏底图在 base 里，文字画在动态层）
     bpct, bcharging, bcolor = battery_info()
     if bpct is not None:
-        # 宽度刚好容下 "100%"：字体宽约 25，左右各留 2px 边框
-        bx, by, bw, bh = 215, 11, 30, 14
-        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
-        d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
-        # 不放填充条：低电量时数字会一半压在色块上一半在底色上，反而花。
-        # 电量由数字和边框颜色(红/黄/绿)表达，数字与边框同色。
+        bx, by, bw, bh = 215, 11, 32, 14
         x0, y0 = int(d.tx(bx)), int(d.ty(by))
         x1, y1 = int(d.tx(bx + bw)), int(d.ty(by + bh))
-        btxt = f"{bpct:.0f}%"
-        bf = font(10)
+        # 实心满格、贴边无间隙：填充画到整个框，再压一道同色细边框
+        d.d.rounded_rectangle((x0, y0, x1, y1), radius=2, fill=bcolor)
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=2, outline=bcolor, width=1)
+        d.rectangle((bx + bw + 1, by + 3, bx + bw + 3, by + bh - 3), fill=bcolor)
+        # 去掉百分号，数字白色加粗，填充颜色三档，按实际边界居中
+        btxt = f"{bpct:.0f}"
+        bf = font(10, True)
         bb = bf.getbbox(btxt)
         tw = d.d.textlength(btxt, font=bf)
-        # 按实际渲染边界算中心，1/2/3 位数都一样居中
         tx = (x0 + x1) / 2 - tw / 2
         ty = (y0 + y1) / 2 - (bb[1] + bb[3] - 1) / 2
-        d.d.text((tx, ty), btxt, font=bf, fill=bcolor)
+        d.d.text((tx, ty), btxt, font=bf, fill=TEXT)
         if bcharging:
             cx, cy = bx + bw + 9, by + bh / 2
             d.polygon([(cx + 2, cy - 5), (cx - 2, cy), (cx + 1, cy),
